@@ -1,0 +1,33 @@
+{
+  "observations": [
+    {
+      "stationID": "ITABAL10",
+      "obsTimeUtc": "2026-12-31T02:57:49Z",
+      "obsTimeLocal": "2026-12-31 10:57:49",
+      "neighborhood": "Warukin",
+      "softwareType": "EasyWeatherPro_V5.1.9",
+      "country": "ID",
+      "solarRadiation": 394.5,
+      "lon": 115.453999,
+      "realtimeFrequency": null,
+      "epoch": 1798685869,
+      "lat": -2.240983,
+      "uv": 3,
+      "winddir": 45,
+      "humidity": 88,
+      "qcStatus": 1,
+      "metric_si": {
+        "temp": 29.5,
+        "heatIndex": 38.4,
+        "dewpt": 27.3,
+        "windChill": 29.5,
+        "windSpeed": 0,
+        "windGust": 0,
+        "pressure": 1009.31,
+        "precipRate": 0,
+        "precipTotal": 0.2,
+        "elev": 14
+      }
+    }
+  ]
+}

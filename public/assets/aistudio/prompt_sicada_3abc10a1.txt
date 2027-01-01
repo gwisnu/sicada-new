@@ -1,0 +1,670 @@
+# Task
+Build a dashboard for (near) real-time weather station data with interactive charts, wind speed indicators, and severe weather alerts
+
+# Constraints
+- ensure the charts update automatically every five seconds
+- include dark mode support and historical data
+- export data to CSV formats
+- access data using API : realtime, historical, forecast
+- realtime API url : https://api.weather.com/v2/pws/observations/all/1day?stationId={StationId}&units=m&format=json&numericPrecision=decimal&apiKey={apiKey}
+- historical API url = https://api.weather.com/v2/pws/dailysummary/7day?stationId={StatioId}&format=json&units=m&numericPrecision=decimal&apiKey={apiKey}
+- forecast API url = https://api.weather.com/v3/wx/forecast/daily/15day?geocode={Lat},{Lon}&format=json&units=m&language=en-US&apiKey={apiKey}
+- daftar stationId (CSV):
+```
+StationID,Location,Longitude,Latitude
+IBALAN16,ROM-06,115.507004,-2.225849
+IBALAN17,ROM-13,115.548,-2.212
+IBALAN22,Lab Tanah - Prg,115.482,-2.312
+IBALAN23,CSA HW6,115.593627,-2.183378
+IEASTB117,KM 29,115.123,-2.231
+IEASTB118,KM 18,114.962,-2.279
+IEASTB119,KM 25,115.181,-2.215
+ISOUTH1693,SP Kelanis,114.877212,-2.29563
+ITABAL5,ROM-04 Wara,115.502,-2.162
+ITABAL8,ROM-20,115.56897,-2.155894
+ITABAL9,ROM-19,115.558981,-2.17091
+ITABAL10,KM 67,115.453999,-2.240983
+ITABAL11,ROM-09,115.473997,-2.234981
+ITABAL12,SP 3 Wara,115.451,-2.172947
+ITABAL13,SP 2C Wara,115.51,-2.146
+ITABAL15,WCC,115.47,-2.19
+ITABAL14,North VP Sabang,115.59,-2.133
+ITABAL16,South VP Komodo,115.51,-2.195
+ITABAL18,KM 43,115.255,-2.209
+ITABAL21,KM 50,115.313,-2.221
+```
+- apiKey = 'f6d2efe5720d47ea92efe5720df7eaa8'
+
+# UI/UX
+* 3 Tabs : Current, Historical, Forecast
+* Current tab : 
+- Map view basemap Google Satellite dengan overlay posisi semua station, center map di lon,lat (115.59,-2.133); Card berisi informasi cuaca terkini untuk setiap stationID
+- clikable marker pop-up menampikan informasi cuaca terkini (dari data json)
+- Overlay station berupa *Dynamic Marker Layers*, Sediakan pilihan layer berdasarkan parameter:
+```
+Layer	Marker, Visualization,	Fungsi
+Weather Status,	Colored Circle,	Status peringatan setiap stasiun
+Temperature,	Color-Coded Marker,	Distribusi suhu udara
+Heat Index,	Heatmap / Colored Marker,	Identifikasi area dengan potensi tekanan panas
+Rainfall Rate,	Rainfall Intensity Marker,	Lokasi yang sedang mengalami hujan
+Wind,	Direction Arrow,	Arah dan kecepatan angin
+Humidity,	Color-Coded Marker,	Distribusi kelembapan
+Station Health,	Status Icon,	Ketersediaan dan kesegaran data
+```
+- Card berisi data dari json dengan pengelompokkan data : hazard,comfort, environment sesuai panduan json berikut
+- Interaksi dashboard :
+1. Station selector: memilih weather station dari daftar atau peta.
+2. Parameter layer selector: mengubah indikator yang ditampilkan pada marker.
+3. Station popup: menampilkan ringkasan cuaca saat marker diklik.
+4. Hazard filtering: menampilkan stasiun berdasarkan status EWS.
+5. Auto-refresh: menyesuaikan interval pembaruan dengan frekuensi sumber data.
+```
+{
+  "stationID": "ITABAL5",
+  "categories": {
+    "hazard": {
+      "priority": 1,
+      "label": "Weather Hazard & Early Warning",
+      "description": "Parameter untuk mendeteksi potensi bahaya cuaca terhadap keselamatan dan operasional.",
+      "parameters": {
+        "precipRate": {
+          "value": 0,
+          "unit": "mm/h",
+          "label": "Rainfall Rate"
+        },
+        "precipTotal": {
+          "value": 0,
+          "unit": "mm",
+          "label": "Rainfall Total"
+        },
+        "windGust": {
+          "value": 5.4,
+          "unit": "km/h",
+          "label": "Wind Gust"
+        }      }
+    },
+    "comfort": {
+      "priority": 2,
+      "label": "Human Comfort & Health",
+      "description": "Parameter yang menggambarkan kenyamanan termal dan paparan lingkungan terhadap manusia.",
+      "parameters": {
+        "heatIndex": {
+          "value": 31.9,
+          "unit": "°C",
+          "label": "Heat Index"
+        },
+        "temp": {
+          "value": 27.1,
+          "unit": "°C",
+          "label": "Air Temperature"
+        },
+        "humidity": {
+          "value": 93,
+          "unit": "%",
+          "label": "Relative Humidity"
+        },
+        "uv": {
+          "value": 2,
+          "unit": "index",
+          "label": "UV Index"
+        },
+        "solarRadiation": {
+          "value": 251.8,
+          "unit": "W/m²",
+          "label": "Solar Radiation"
+        },
+        "windChill": {
+          "value": 27.1,
+          "unit": "°C",
+          "label": "Wind Chill"
+        }
+      }
+    },
+    "environment": {
+      "priority": 3,
+      "label": "Atmospheric Conditions",
+      "description": "Parameter pendukung untuk analisis kondisi atmosfer.",
+      "parameters": {
+        "pressure": {
+          "value": 1011.21,
+          "unit": "hPa",
+          "label": "Atmospheric Pressure"
+        },
+        "dewpt": {
+          "value": 25.9,
+          "unit": "°C",
+          "label": "Dew Point"
+        },
+        "windSpeed": {
+          "value": 4.7,
+          "unit": "km/h",
+          "label": "Wind Speed"
+        },
+        "winddir": {
+          "value": 227,
+          "unit": "degree",
+          "label": "Wind Direction"
+        }
+
+      }
+    },
+    "stationHealth": {
+      "priority": 4,
+      "label": "Station Health & Data Quality",
+      "description": "Metadata untuk identifikasi stasiun, kualitas data, dan monitoring keandalan sistem.",
+      "parameters": {
+        "stationID": "ITABAL5",
+        "neighborhood": "Kasiau",
+        "country": "ID",
+        "lat": -2.162,
+        "lon": 115.502,
+        "elev": {
+          "value": 11.6,
+          "unit": "m"
+        },
+        "obsTimeLocal": "2026-12-31 09:56:08",
+        "obsTimeUtc": "2026-12-31T01:56:08Z",
+        "epoch": 1798682168,
+        "qcStatus": 1,
+        "softwareType": "EasyWeatherPro_V5.1.5",
+        "realtimeFrequency": null
+      }
+    }
+  }
+}
+```
+* Historical page dari historical API url, pilih station untuk menampilkan interactive grafik daily summary historical. Untuk dashboard cuaca pertambangan, tampilkan Rainfall, Wind, Temperature, Heat Index, dan Humidity sebagai lima grafik utama. Grafik lainnya dapat ditempatkan dalam panel Detailed Weather Analytics. Grouping grafik berdsarakan panduan json berikut:
+```
+{
+  "dashboard": "Daily Weather Summary",
+  "stationID": "ITABAL5",
+  "timezone": "Asia/Makassar",
+  "period": "7d",
+  "xAxis": "obsTimeLocal",
+  "chartGroups": [
+    {
+      "id": "temperature",
+      "title": "Temperature Trend",
+      "category": "comfort",
+      "chartType": "rangeAreaLine",
+      "unit": "°C",
+      "fields": {
+        "min": "metric.tempLow",
+        "max": "metric.tempHigh",
+        "avg": "metric.tempAvg"
+      }
+    },
+    {
+      "id": "heatIndex",
+      "title": "Heat Index Trend",
+      "category": "comfort",
+      "chartType": "rangeAreaLine",
+      "unit": "°C",
+      "fields": {
+        "min": "metric.heatindexLow",
+        "max": "metric.heatindexHigh",
+        "avg": "metric.heatindexAvg"
+      }
+    },
+    {
+      "id": "humidity",
+      "title": "Humidity Trend",
+      "category": "comfort",
+      "chartType": "rangeAreaLine",
+      "unit": "%",
+      "fields": {
+        "min": "humidityLow",
+        "max": "humidityHigh",
+        "avg": "humidityAvg"
+      }
+    },
+    {
+      "id": "wind",
+      "title": "Wind Speed & Gust",
+      "category": "hazard",
+      "chartType": "multiLine",
+      "unit": "km/h",
+      "fields": {
+        "windSpeedMin": "metric.windspeedLow",
+        "windSpeedMax": "metric.windspeedHigh",
+        "windSpeedAvg": "metric.windspeedAvg",
+        "windGustMin": "metric.windgustLow",
+        "windGustMax": "metric.windgustHigh",
+        "windGustAvg": "metric.windgustAvg"
+      }
+    },
+    {
+      "id": "rainfall",
+      "title": "Rainfall History",
+      "category": "hazard",
+      "chartType": "columnLine",
+      "fields": {
+        "total": {
+          "field": "metric.precipTotal",
+          "unit": "mm",
+          "seriesType": "column"
+        },
+        "rate": {
+          "field": "metric.precipRate",
+          "unit": "mm/h",
+          "seriesType": "line"
+        }
+      }
+    },
+    {
+      "id": "pressure",
+      "title": "Atmospheric Pressure",
+      "category": "environment",
+      "chartType": "rangeAreaLine",
+      "fields": {
+        "min": "metric.pressureMin",
+        "max": "metric.pressureMax",
+        "trend": "metric.pressureTrend"
+      },
+      "units": {
+        "min": "hPa",
+        "max": "hPa",
+        "trend": "hPa"
+      }
+    },
+    {
+      "id": "dewPoint",
+      "title": "Dew Point Trend",
+      "category": "environment",
+      "chartType": "rangeAreaLine",
+      "unit": "°C",
+      "fields": {
+        "min": "metric.dewptLow",
+        "max": "metric.dewptHigh",
+        "avg": "metric.dewptAvg"
+      }
+    },
+    {
+      "id": "windChill",
+      "title": "Wind Chill Trend",
+      "category": "comfort",
+      "chartType": "rangeAreaLine",
+      "unit": "°C",
+      "fields": {
+        "min": "metric.windchillLow",
+        "max": "metric.windchillHigh",
+        "avg": "metric.windchillAvg"
+      }
+    },
+    {
+      "id": "solarUV",
+      "title": "Solar Radiation & UV",
+      "category": "comfort",
+      "chartType": "dualAxisLine",
+      "fields": {
+        "solarRadiation": {
+          "field": "solarRadiationHigh",
+          "unit": "W/m²"
+        },
+        "uv": {
+          "field": "uvHigh",
+          "unit": "index"
+        }
+      }
+    },
+    {
+      "id": "windDirection",
+      "title": "Wind Direction",
+      "category": "hazard",
+      "chartType": "polar",
+      "unit": "degree",
+      "fields": {
+        "direction": "winddirAvg"
+      }
+    }
+  ],
+  "metadata": {
+    "stationID": "stationID",
+    "timezone": "tz",
+    "latitude": "lat",
+    "longitude": "lon",
+    "observationTime": "obsTimeLocal",
+    "observationTimeUtc": "obsTimeUtc",
+    "epoch": "epoch",
+    "qualityStatus": "qcStatus"
+  }
+}
+```
+* Forecast untuk menampikan forecast cuaca 15 hari ke depan untuk 3 lokasi pit (North, South, Wara)
+- Pilih lokasi pit untuk menampilkan forecast (default : North)
+- Forecast API (North) :  https://api.weather.com/v3/wx/forecast/daily/15day?geocode=-2.146853,115.583145&format=json&units=m&language=en-US&apiKey={apiKey}
+- Forecast API (South) :  https://api.weather.com/v3/wx/forecast/daily/15day?geocode=-2.216353,115.497752&format=json&units=m&language=en-US&apiKey={apiKey}
+- Forecast API (Wara) :  https://api.weather.com/v3/wx/forecast/daily/15day?geocode=-2.159677,115.496168&format=json&units=m&language=en-US&apiKey={apiKey}
+- rekomendasi visualisasi dashboard
+{
+  "dashboard": {
+    "id": "weather-forecast-15day",
+    "title": "15-Day Weather Forecast",
+    "description": "Weather Forecast Dashboard for Mining Operations",
+    "timezone": "Asia/Makassar",
+    "forecastDays": 15,
+    "defaultView": "15d",
+    "availableViews": ["3d", "7d", "15d"],
+    "dataSource": {
+      "type": "weather-com-v3",
+      "endpoint": "daily/15day",
+      "daypartObjectIndex": 0,
+      "dailyIndex": "i",
+      "daypartIndex": {
+        "day": "2*i",
+        "night": "2*i+1"
+      }
+    },
+    "visualizations": [
+      {
+        "id": "forecast-overview",
+        "priority": 1,
+        "title": "15-Day Forecast Overview",
+        "category": "overview",
+        "chartType": "horizontalForecastCards",
+        "layout": {
+          "columns": "auto",
+          "scrollable": true,
+          "height": 220
+        },
+        "fields": {
+          "date": "validTimeLocal",
+          "dayOfWeek": "dayOfWeek",
+          "temperatureMax": "temperatureMax",
+          "temperatureMin": "temperatureMin",
+          "condition": "narrative",
+          "rainfall": "qpfRain",
+          "dayIcon": "daypart[0].iconCode",
+          "dayCondition": "daypart[0].wxPhraseShort",
+          "nightCondition": "daypart[0].wxPhraseShort",
+          "dayRainChance": "daypart[0].precipChance",
+          "nightRainChance": "daypart[0].precipChance"
+        },
+        "indexMapping": {
+          "daily": "i",
+          "dayIcon": "2*i",
+          "dayCondition": "2*i",
+          "nightCondition": "2*i+1",
+          "dayRainChance": "2*i",
+          "nightRainChance": "2*i+1"
+        },
+        "units": {
+          "temperature": "°C",
+          "rainfall": "mm",
+          "rainChance": "%"
+        },
+        "display": {
+          "showWeatherIcon": true,
+          "showTemperatureRange": true,
+          "showRainfall": true,
+          "showRainProbability": true,
+          "showDayNightCondition": true,
+          "highlightToday": true
+        },
+        "interaction": {
+          "clickToSelectDay": true,
+          "syncSelectedDay": true
+        }
+      },
+      {
+        "id": "rainfall-forecast",
+        "priority": 2,
+        "title": "Rainfall Forecast",
+        "category": "hazard",
+        "chartType": "column",
+        "layout": {
+          "width": "60%",
+          "height": 320
+        },
+        "xAxis": {
+          "field": "validTimeLocal",
+          "type": "datetime",
+          "labelFormat": "dd MMM"
+        },
+        "yAxis": {
+          "title": "Forecast Rainfall",
+          "unit": "mm",
+          "min": 0
+        },
+        "series": [
+          {
+            "name": "Daily Rainfall",
+            "field": "qpfRain",
+            "type": "bar",
+            "color": "#2196F3"
+          }
+        ],
+        "display": {
+          "showDataLabels": true,
+          "showTooltip": true,
+          "showGrid": true
+        }
+      },
+      {
+        "id": "rain-probability",
+        "priority": 3,
+        "title": "Rain Probability",
+        "category": "hazard",
+        "chartType": "heatmap",
+        "layout": {
+          "width": "100%",
+          "height": 220
+        },
+        "xAxis": {
+          "field": "validTimeLocal",
+          "type": "category",
+          "labelFormat": "dd MMM"
+        },
+        "yAxis": {
+          "type": "category",
+          "categories": ["Day", "Night"]
+        },
+        "series": [
+          {
+            "name": "Rain Probability",
+            "field": "daypart[0].precipChance",
+            "unit": "%",
+            "mapping": {
+              "day": "2*i",
+              "night": "2*i+1"
+            }
+          }
+        ],
+        "colorScale": {
+          "min": 0,
+          "max": 100,
+          "colors": [
+            "#E3F2FD",
+            "#90CAF9",
+            "#42A5F5",
+            "#1976D2",
+            "#0D47A1"
+          ]
+        },
+        "display": {
+          "showCellValues": true,
+          "showTooltip": true,
+          "showLegend": true
+        }
+      },
+      {
+        "id": "thunderstorm-outlook",
+        "priority": 4,
+        "title": "Thunderstorm Outlook",
+        "category": "hazard",
+        "chartType": "statusMatrix",
+        "layout": {
+          "width": "40%",
+          "height": 320
+        },
+        "xAxis": {
+          "field": "validTimeLocal",
+          "type": "category",
+          "labelFormat": "dd MMM"
+        },
+        "yAxis": {
+          "categories": ["Day", "Night"]
+        },
+        "fields": {
+          "thunderCategory": "daypart[0].thunderCategory",
+          "thunderIndex": "daypart[0].thunderIndex",
+          "condition": "daypart[0].wxPhraseShort"
+        },
+        "indexMapping": {
+          "day": "2*i",
+          "night": "2*i+1"
+        },
+        "statusMapping": [
+          {
+            "value": "No thunder",
+            "label": "No Thunder Expected",
+            "color": "#4CAF50"
+          },
+          {
+            "value": "Thunder expected",
+            "label": "Thunderstorm Expected",
+            "color": "#F44336"
+          }
+        ],
+        "display": {
+          "showStatusIcon": true,
+          "showTooltip": true,
+          "showLegend": true
+        }
+      },
+      {
+        "id": "temperature-heat-index",
+        "priority": 5,
+        "title": "Temperature & Heat Index Forecast",
+        "category": "comfort",
+        "chartType": "multiLine",
+        "layout": {
+          "width": "100%",
+          "height": 340
+        },
+        "xAxis": {
+          "field": "validTimeLocal",
+          "type": "datetime",
+          "labelFormat": "dd MMM"
+        },
+        "yAxis": {
+          "title": "Temperature",
+          "unit": "°C"
+        },
+        "series": [
+          {
+            "name": "Maximum Temperature",
+            "field": "temperatureMax",
+            "type": "line",
+            "color": "#FF9800"
+          },
+          {
+            "name": "Minimum Temperature",
+            "field": "temperatureMin",
+            "type": "line",
+            "color": "#42A5F5"
+          },
+          {
+            "name": "Daytime Heat Index",
+            "field": "daypart[0].temperatureHeatIndex",
+            "indexMapping": "2*i",
+            "type": "line",
+            "color": "#F44336",
+            "lineStyle": "dashed"
+          }
+        ],
+        "display": {
+          "showLegend": true,
+          "showTooltip": true,
+          "showGrid": true,
+          "showMarkers": true
+        }
+      },
+      {
+        "id": "wind-forecast",
+        "priority": 6,
+        "title": "Wind Forecast",
+        "category": "environment",
+        "chartType": "windArrowLine",
+        "layout": {
+          "width": "100%",
+          "height": 320
+        },
+        "xAxis": {
+          "field": "validTimeLocal",
+          "type": "datetime",
+          "labelFormat": "dd MMM"
+        },
+        "yAxis": {
+          "title": "Wind Speed",
+          "unit": "km/h",
+          "min": 0
+        },
+        "series": [
+          {
+            "name": "Day Wind Speed",
+            "field": "daypart[0].windSpeed",
+            "indexMapping": "2*i",
+            "type": "line",
+            "color": "#00BCD4"
+          },
+          {
+            "name": "Night Wind Speed",
+            "field": "daypart[0].windSpeed",
+            "indexMapping": "2*i+1",
+            "type": "line",
+            "color": "#3F51B5"
+          }
+        ],
+        "windDirection": {
+          "field": "daypart[0].windDirection",
+          "cardinalField": "daypart[0].windDirectionCardinal",
+          "mapping": {
+            "day": "2*i",
+            "night": "2*i+1"
+          },
+          "displayType": "directionArrow",
+          "directionConvention": "meteorologicalFrom"
+        },
+        "display": {
+          "showDirectionArrows": true,
+          "showTooltip": true,
+          "showLegend": true,
+          "showGrid": true
+        }
+      }
+    ],
+    "globalSettings": {
+      "responsive": true,
+      "theme": "auto",
+      "dateFormat": "dd MMM yyyy",
+      "tooltip": {
+        "enabled": true,
+        "shared": true
+      },
+      "interactions": {
+        "syncDateSelection": true,
+        "syncHover": true
+      },
+      "dataValidation": {
+        "expectedDailyRecords": 15,
+        "expectedDaypartRecords": 30,
+        "validateArrayLengths": true,
+        "handleNullValues": true
+      }
+    }
+  }
+} 
+
+# Rekomendasi Techstack
+- Frontend : React + Vite
+- Map Engine : Maplibre GL JS
+- Charts : Aoache ECharts
+- UI COmponents : shadcn/ui + Tailwind CSS
+- Data Refresh : TanStack Query
+- Deployment : Netlify ready
+- Theme : Modern Dark
+- Web App Title : SiCaDa (Sistem Informasi Cuaca Adaro)
+
+
+
