@@ -1,5 +1,5 @@
 {
-  "name": "Tabalong Meteo",
+  "name": "Sicada Meteo",
   "description": "Dasbor pemantauan stasiun cuaca PWS (Current, Historical Daily Summary, dan 15-Day Forecast) berbasis data observasi meteorologi Tabalong.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
